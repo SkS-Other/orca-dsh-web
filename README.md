@@ -14,8 +14,8 @@ the Web UI in an Orca tab.
 - Commands in the palette: "profiles", "open (web)", "open (unity)",
   "stop project", "stop all".
 - Hosts do not get in each other's way: each project has its own tmux session
-  `orca-dsh-web-<hash>` and its own port (`--port 0`), so `split` on unity and
-  `my_app` on web can run at the same time.
+  `orca-dsh-web-<hash>` and its own port (`--port 0`), so several projects can run
+  their hosts at the same time, even on different profiles.
 - The status bar shows the number of live hosts of the current project; green
   means at least one profile is running.
 - Launching again reuses a live host.

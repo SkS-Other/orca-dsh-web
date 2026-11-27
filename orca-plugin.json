@@ -3,7 +3,7 @@
   "execution": "trusted-worker",
   "id": "dsh-web",
   "name": "DSH Web",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Runs DeepSeek Harness Web in tmux and follows the profiles in $DSH_HOME/profiles.",
   "license": "MIT",
   "repository": "https://github.com/SkS-Other/orca-dsh-web",
