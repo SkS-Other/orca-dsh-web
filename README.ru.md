@@ -29,6 +29,8 @@ Web UI во вкладке Orca.
   того, как плагин хотя бы раз увидел вкладку, поэтому DSH, открытый в обычном браузере,
   не страдает.
 - Логи: `~/.cache/orca-dsh-web/dsh-web-<hash>.log`; вручную — `tmux attach -t orca-dsh-web-<hash>`.
+- Интерфейс следует языку Orca: английский по умолчанию, русский — если Orca работает по-русски.
+  Подписи команд и настроек в манифесте — английские.
 
 Настройки: `command` (`dsh web --no-open --port 0`), `unityCommand`
 (`dsh unity --no-open --port 0`), `stopAfterSeconds`.

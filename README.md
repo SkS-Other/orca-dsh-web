@@ -29,6 +29,8 @@ the Web UI in an Orca tab.
   countdown starts only after the plugin has seen the tab at least once, so a DSH
   opened in a regular browser is unaffected.
 - Logs: `~/.cache/orca-dsh-web/dsh-web-<hash>.log`; manually — `tmux attach -t orca-dsh-web-<hash>`.
+- The interface follows Orca's UI language: English by default, Russian when Orca runs in Russian.
+  Command and setting labels in the manifest are English.
 
 Settings: `command` (`dsh web --no-open --port 0`), `unityCommand`
 (`dsh unity --no-open --port 0`), `stopAfterSeconds`.

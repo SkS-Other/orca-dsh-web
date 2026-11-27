@@ -4,6 +4,7 @@ import {
   Badge,
   Button,
   EmptyState,
+  env,
   Heading,
   IconButton,
   plugin,
@@ -12,9 +13,11 @@ import {
   Separator,
   set,
   Stack,
+  storage,
   Text,
   type PanelContext,
 } from 'orca'
+import { localeOf, t } from './i18n'
 
 type ProfileState = { name: string; running: boolean; origin: string | null }
 type PanelState = { workspace: string | null; host: string | null; profiles: ProfileState[] }
@@ -76,12 +79,14 @@ async function stopAll(): Promise<void> {
 }
 
 export function setup(_ctx: PanelContext): () => void {
+  void storage.set('locale', env.locale).catch(() => undefined)
   void refresh()
   const timer = setInterval(() => void refresh(), 15000)
   return () => clearInterval(timer)
 }
 
 export default function Panel() {
+  const locale = localeOf(env.locale)
   const current = read(state)
   const pending = read(busy)
   const failure = read(error)
@@ -94,7 +99,7 @@ export default function Panel() {
         <Heading>DSH</Heading>
         <IconButton
           icon="refresh"
-          label="Обновить"
+          label={t(locale, 'refresh')}
           variant="ghost"
           size="sm"
           onPress={() => void refresh()}
@@ -108,7 +113,7 @@ export default function Panel() {
         </Text>
       ) : (
         <Text muted size="xs">
-          Нет активного проекта Orca
+          {t(locale, 'noWorkspace')}
         </Text>
       )}
       {failure ? (
@@ -118,14 +123,14 @@ export default function Panel() {
       ) : null}
       {!current ? (
         <Text muted size="sm">
-          Загружаю профили…
+          {t(locale, 'loading')}
         </Text>
       ) : null}
       {current && profiles.length === 0 ? (
         <EmptyState
           icon="package"
-          title="Профили не найдены"
-          description="Добавь каталог с package.json в $DSH_HOME/profiles."
+          title={t(locale, 'noProfiles')}
+          description={t(locale, 'noProfilesHint')}
         />
       ) : null}
       {profiles.length > 0 ? (
@@ -141,7 +146,7 @@ export default function Panel() {
                     <Row gap="xs" align="center">
                       <Text weight="semibold">{profile.name}</Text>
                       <Badge tone={profile.running ? 'success' : 'neutral'}>
-                        {profile.running ? 'запущен' : 'остановлен'}
+                        {t(locale, profile.running ? 'running' : 'stopped')}
                       </Badge>
                     </Row>
                     {profile.origin ? (
@@ -156,16 +161,16 @@ export default function Panel() {
                       variant={profile.running ? 'outline' : 'solid'}
                       tone="accent"
                       icon="globe"
-                      tooltip={`Открыть ${profile.name}`}
+                      tooltip={t(locale, 'openTooltip', { name: profile.name })}
                       onPress={() => void openProfile(profile.name)}
                       disabled={!workspace || pending !== null}
                     >
-                      {opening ? 'Открываю…' : 'Открыть'}
+                      {opening ? t(locale, 'opening') : t(locale, 'open')}
                     </Button>
                     {profile.running ? (
                       <IconButton
                         icon="stop"
-                        label={stopping ? `Останавливаю ${profile.name}` : `Остановить ${profile.name}`}
+                        label={t(locale, stopping ? 'stopping' : 'stopTooltip', { name: profile.name })}
                         variant="ghost"
                         tone="danger"
                         size="sm"
@@ -189,7 +194,7 @@ export default function Panel() {
           onPress={() => void stopAll()}
           disabled={pending !== null}
         >
-          {pending === 'stop-all' ? 'Останавливаю…' : 'Остановить все'}
+          {pending === 'stop-all' ? t(locale, 'stoppingAll') : t(locale, 'stopAll')}
         </Button>
       ) : null}
     </Stack>

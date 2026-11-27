@@ -3,7 +3,7 @@
   "execution": "trusted-worker",
   "id": "dsh-web",
   "name": "DSH Web",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Runs DeepSeek Harness Web in tmux and follows the profiles in $DSH_HOME/profiles.",
   "license": "MIT",
   "repository": "https://github.com/SkS-Other/orca-dsh-web",
@@ -25,27 +25,27 @@
     "commands": [
       {
         "id": "dsh-web.panel",
-        "title": "DSH: профили",
+        "title": "DSH: profiles",
         "when": "workspace"
       },
       {
         "id": "dsh-web.open",
-        "title": "DSH: открыть (web)",
+        "title": "DSH: open (web)",
         "when": "workspace"
       },
       {
         "id": "dsh-web.openUnity",
-        "title": "DSH: открыть (unity)",
+        "title": "DSH: open (unity)",
         "when": "workspace"
       },
       {
         "id": "dsh-web.stop",
-        "title": "DSH: остановить проект",
+        "title": "DSH: stop project",
         "when": "workspace"
       },
       {
         "id": "dsh-web.stopAll",
-        "title": "DSH: остановить все",
+        "title": "DSH: stop all",
         "when": "workspace"
       }
     ],
@@ -59,29 +59,29 @@
         "id": "dsh-web",
         "text": "DSH",
         "icon": "globe",
-        "tooltip": "Открыть DSH (выбрать профиль)",
+        "tooltip": "Open DSH (choose a profile)",
         "command": "dsh-web.panel"
       }
     ],
     "settings": [
       {
         "key": "command",
-        "title": "Команда запуска (web)",
-        "description": "Переопределяет команду для профиля web. Остальные профили запускаются как «dsh <profile>».",
+        "title": "Launch command (web)",
+        "description": "Overrides the command for the web profile. Other profiles run as “dsh <profile>”.",
         "type": "string",
         "default": "dsh web --no-open --port 0"
       },
       {
         "key": "unityCommand",
-        "title": "Команда запуска (unity)",
-        "description": "Переопределяет команду для профиля unity. Остальные профили запускаются как «dsh <profile>».",
+        "title": "Launch command (unity)",
+        "description": "Overrides the command for the unity profile. Other profiles run as “dsh <profile>”.",
         "type": "string",
         "default": "dsh unity --no-open --port 0"
       },
       {
         "key": "stopAfterSeconds",
-        "title": "Останавливать без вкладок через, сек",
-        "description": "После закрытия последней вкладки DSH хост гасится через это время. 0 — никогда.",
+        "title": "Stop without tabs after, seconds",
+        "description": "After the last DSH tab closes the host is stopped after this time. 0 — never.",
         "type": "number",
         "default": 60
       }

@@ -4,6 +4,7 @@ import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
+import { localeOf, t } from '../src/i18n.js'
 
 const execFileAsync = promisify(execFile)
 const SESSION_PREFIX = 'orca-dsh-web'
@@ -20,6 +21,17 @@ let refreshTimer = null
 let statusTimer = null
 let idle = new Map()
 let refreshing = false
+let locale = 'en'
+
+async function readLocale(orca) {
+  try {
+    const stored = await orca.storage.get('locale')
+    locale = typeof stored === 'string' ? localeOf(stored) : 'en'
+  } catch {
+    locale = 'en'
+  }
+  return locale
+}
 
 export function parseDshUrl(lines) {
   for (let index = lines.length - 1; index >= 0; index -= 1) {
@@ -331,14 +343,14 @@ async function waitForUrl(logPath, session) {
     const url = parseDshUrl(lines)
     if (url) return url
     const fatal = lines.find((line) => FATAL_RE.test(line))
-    if (fatal) throw fatalError(`DSH Web не запустился: ${fatal.trim()}`)
+    if (fatal) throw fatalError(t(locale, 'startFailed', { detail: fatal.trim() }))
     if (!(await tmuxSessionExists(session))) {
       const tail = lines.filter(Boolean).slice(-3).join(' | ')
-      throw fatalError(`DSH Web завершился: ${tail || `смотри tmux attach -t ${session}`}`)
+      throw fatalError(t(locale, 'exited', { detail: tail || t(locale, 'seeAttach', { session }) }))
     }
     await sleep(500)
   }
-  throw new Error(`DSH Web не напечатал URL за 120 секунд; tmux attach -t ${session}`)
+  throw new Error(t(locale, 'urlTimeout', { session }))
 }
 
 async function commandFor(orca, profile) {
@@ -348,7 +360,7 @@ async function commandFor(orca, profile) {
 }
 
 async function startServer(orca, workspace, profile) {
-  if (!(await tmuxAvailable())) throw new Error('tmux не найден; установи tmux')
+  if (!(await tmuxAvailable())) throw new Error(t(locale, 'tmuxMissing'))
   const session = sessionFor(workspace.id, profile)
   const logPath = logFileFor(workspace.id, profile)
   await tmuxKill(session)
@@ -382,7 +394,7 @@ async function startServer(orca, workspace, profile) {
 
 async function ensureServer(orca, workspace, profile) {
   if (isRemoteWorkspace(workspace)) {
-    throw new Error('DSH Web через tmux работает только на локальном хосте')
+    throw new Error(t(locale, 'localOnly'))
   }
   const key = serverKey(workspace.id, profile)
   const servers = await readServers(orca)
@@ -430,24 +442,24 @@ async function notify(orca, body) {
 
 async function requireProfile(profile) {
   const profiles = await discoverProfiles()
-  if (!profiles.includes(profile)) throw new Error(`Профиль DSH не найден: ${profile}`)
+  if (!profiles.includes(profile)) throw new Error(t(locale, 'profileMissing', { profile }))
 }
 
 async function openProfile(orca, profile) {
   await requireProfile(profile)
   const workspace = await focusedWorkspace(orca)
-  if (!workspace) throw new Error('Нет активного проекта Orca')
+  if (!workspace) throw new Error(t(locale, 'noWorkspace'))
   orca.log(`dsh-web: ${profile} для проекта ${workspace.name}`)
   const server = await ensureServer(orca, workspace, profile)
   orca.log(`dsh-web: сервер ${originOf(server.url)} (${profile})`)
   await openTab(server.url, workspace)
   await refreshStatus(orca)
-  return `DSH ${profile} открыт: ${originOf(server.url)}`
+  return t(locale, 'opened', { profile, origin: originOf(server.url) })
 }
 
 async function stopFocused(orca) {
   const workspace = await focusedWorkspace(orca).catch(() => null)
-  if (!workspace) return 'Нет активного проекта Orca'
+  if (!workspace) return t(locale, 'noWorkspace')
   const servers = await readServers(orca)
   let stopped = 0
   for (const [key, server] of Object.entries(servers)) {
@@ -455,15 +467,19 @@ async function stopFocused(orca) {
     if (await stopServer(orca, key)) stopped += 1
   }
   await refreshStatus(orca)
-  return stopped > 0 ? `DSH остановлен (${workspace.name}, серверов: ${stopped})` : 'DSH уже остановлен'
+  return stopped > 0
+    ? t(locale, 'stoppedProject', { workspace: workspace.name, count: stopped })
+    : t(locale, 'alreadyStopped')
 }
 
 async function stopProfile(orca, profile) {
   const workspace = await focusedWorkspace(orca)
-  if (!workspace) throw new Error('Нет активного проекта Orca')
+  if (!workspace) throw new Error(t(locale, 'noWorkspace'))
   const stopped = await stopServer(orca, serverKey(workspace.id, profile))
   await refreshStatus(orca)
-  return stopped ? `DSH ${profile} остановлен` : `DSH ${profile} уже остановлен`
+  return stopped
+    ? t(locale, 'stoppedProfile', { profile })
+    : t(locale, 'alreadyStoppedProfile', { profile })
 }
 
 async function stopAll(orca) {
@@ -479,10 +495,11 @@ async function stopAll(orca) {
     }
   }
   await refreshStatus(orca)
-  return `DSH остановлен, серверов: ${stopped}`
+  return t(locale, 'stoppedAll', { count: stopped })
 }
 
 async function panelState(orca) {
+  await readLocale(orca)
   const workspace = await focusedWorkspace(orca)
   const profiles = await discoverProfiles()
   const servers = await readServers(orca)
@@ -519,7 +536,7 @@ async function pluginKey() {
 async function openPanel() {
   const key = await pluginKey()
   await execFileAsync(cliCommand(), ['plugin', 'open', key, '--panel', 'dsh-web', '--json'], { timeout: 10000 })
-  return 'Панель DSH открыта'
+  return t(locale, 'panelOpened')
 }
 
 async function sweepIdle(orca, servers) {
@@ -553,16 +570,17 @@ async function refreshStatus(orca) {
   if (refreshing) return
   refreshing = true
   try {
+    await readLocale(orca)
     const workspace = await focusedWorkspace(orca)
     let servers = await readServers(orca)
     await sweepGoneWorkspaces(orca, servers)
     servers = await readServers(orca)
     if (!workspace) {
-      await setStatus(orca, 'DSH', 'neutral', 'DSH: нет активного проекта')
+      await setStatus(orca, 'DSH', 'neutral', t(locale, 'statusNoWorkspace'))
       return
     }
     if (isRemoteWorkspace(workspace)) {
-      await setStatus(orca, 'DSH', 'neutral', 'DSH: tmux только на локальном хосте')
+      await setStatus(orca, 'DSH', 'neutral', t(locale, 'statusLocalOnly'))
       return
     }
     const profiles = await discoverProfiles()
@@ -576,7 +594,9 @@ async function refreshStatus(orca) {
       orca,
       running.length > 0 ? `DSH ${running.length}` : 'DSH',
       running.length > 0 ? 'success' : 'neutral',
-      running.length > 0 ? `DSH: ${running.join(', ')} (${workspace.name})` : `DSH: профили не запущены (${workspace.name})`,
+      running.length > 0
+        ? t(locale, 'statusRunning', { profiles: running.join(', '), workspace: workspace.name })
+        : t(locale, 'statusIdle', { workspace: workspace.name }),
     )
     await sweepIdle(orca, servers)
   } catch {
@@ -588,6 +608,7 @@ async function refreshStatus(orca) {
 
 function command(orca, task) {
   return serial(async () => {
+    await readLocale(orca)
     try {
       return await task()
     } catch (error) {
@@ -602,6 +623,7 @@ function command(orca, task) {
 export default async function activate(orca) {
   orca.log(`dsh-web: CLI ${cliCommand()}`)
   await migrateLegacy(orca)
+  await readLocale(orca)
   await sweepOrphans(orca)
   orca.commands.register('dsh-web.panel', () => command(orca, () => openPanel()))
   orca.commands.register('dsh-web.open', () => command(orca, () => openProfile(orca, 'web')))
