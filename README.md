@@ -18,21 +18,29 @@ the Web UI in an Orca tab.
   `my_app` on web can run at the same time.
 - The status bar shows the number of live hosts of the current project; green
   means at least one profile is running.
-- Launching again reuses a live host; there can be several tabs.
+- Launching again reuses a live host.
+- **No consoles pile up.** The plugin never opens an Orca terminal: DSH runs in a
+  detached tmux session that the plugin tracks by name. Every 30 s the plugin stops
+  hosts whose Orca project is gone, and on start it removes `orca-dsh-web-*`
+  sessions that its storage does not know (leftovers of a crash or an old version).
+  "Stop all" kills every session of the plugin.
 - **Auto-stop**: when all tabs with the host's address are closed, the host is
-  shut down after `stopAfterSeconds` (60 s by default, `0` — never). The countdown
-  starts only after the plugin has seen the tab at least once, so a DSH opened in
-  a regular browser is unaffected.
+  shut down after the `stopAfterSeconds` (60 s by default, `0` — never). The
+  countdown starts only after the plugin has seen the tab at least once, so a DSH
+  opened in a regular browser is unaffected.
 - Logs: `~/.cache/orca-dsh-web/dsh-web-<hash>.log`; manually — `tmux attach -t orca-dsh-web-<hash>`.
 
 Settings: `command` (`dsh web --no-open --port 0`), `unityCommand`
 (`dsh unity --no-open --port 0`), `stopAfterSeconds`.
 
+Requirements: the `dsh` CLI and `tmux` on the machine where Orca runs.
+
 Limitations:
 
-- Works on the local host only: for a remote workspace tmux is unavailable.
-- DSH lives in tmux, not in the Orca terminal, so the standard hooks and the DSH status in Orca do not work.
-- Requires `tmux` to be installed.
+- Works on the local host only: tmux is unavailable for a remote workspace.
+- macOS and Linux. Windows has no tmux, so the plugin cannot start a host there.
+- DSH lives in tmux, not in the Orca terminal, so the standard hooks and the DSH
+  status in Orca do not work.
 - Each host is a separate DSH process: keep only the projects you need open.
 
 Orca does not let plugins add a row to the agents list: the plugin does not
@@ -42,7 +50,7 @@ panel and status bar.
 ## Validation
 
 ```sh
-orca-ide plugin validate .
-orca-ide plugin test .
-orca-ide plugin check .
+orca plugin validate .
+orca plugin test .
+orca plugin check .
 ```

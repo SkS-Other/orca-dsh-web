@@ -184,6 +184,36 @@ async function tmuxSessions() {
   }
 }
 
+async function sweepOrphans(orca) {
+  const servers = await readServers(orca)
+  const tracked = new Set(Object.values(servers).map((server) => server?.session).filter(Boolean))
+  for (const session of await tmuxSessions()) {
+    if (!(session === SESSION_PREFIX || session.startsWith(`${SESSION_PREFIX}-`))) continue
+    if (tracked.has(session)) continue
+    orca.log(`dsh-web: убираю осиротевшую сессию ${session}`)
+    await tmuxKill(session)
+  }
+}
+
+async function sweepGoneWorkspaces(orca, servers) {
+  if (Object.keys(servers).length === 0) return
+  let answer
+  try {
+    answer = await orca.host.call('workspace.list', {})
+  } catch {
+    return
+  }
+  if (!answer || answer.truncated) return
+  const workspaces = Array.isArray(answer.workspaces) ? answer.workspaces : []
+  const ids = new Set(workspaces.map((workspace) => workspace?.id).filter(Boolean))
+  if (ids.size === 0) return
+  for (const [key, server] of Object.entries(servers)) {
+    if (!server?.workspaceId || ids.has(server.workspaceId)) continue
+    orca.log(`dsh-web: проект ${server.workspaceId} больше не открыт, останавливаю ${server.session}`)
+    await stopServer(orca, key)
+  }
+}
+
 async function readLog(logPath) {
   try {
     return await fs.readFile(logPath, 'utf8')
@@ -524,7 +554,9 @@ async function refreshStatus(orca) {
   refreshing = true
   try {
     const workspace = await focusedWorkspace(orca)
-    const servers = await readServers(orca)
+    let servers = await readServers(orca)
+    await sweepGoneWorkspaces(orca, servers)
+    servers = await readServers(orca)
     if (!workspace) {
       await setStatus(orca, 'DSH', 'neutral', 'DSH: нет активного проекта')
       return
@@ -570,6 +602,7 @@ function command(orca, task) {
 export default async function activate(orca) {
   orca.log(`dsh-web: CLI ${cliCommand()}`)
   await migrateLegacy(orca)
+  await sweepOrphans(orca)
   orca.commands.register('dsh-web.panel', () => command(orca, () => openPanel()))
   orca.commands.register('dsh-web.open', () => command(orca, () => openProfile(orca, 'web')))
   orca.commands.register('dsh-web.openUnity', () => command(orca, () => openProfile(orca, 'unity')))
